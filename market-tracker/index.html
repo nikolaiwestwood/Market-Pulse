@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8"/>
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<meta name="apple-mobile-web-app-capable" content="yes"/>
+<meta name="apple-mobile-web-app-status-bar-style" content="black"/>
+<meta name="apple-mobile-web-app-title" content="MarketPulse"/>
+<title>MarketPulse</title>
+<link rel="manifest" href="manifest.json"/>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;background:#0a0f1e;color:#e8edf8;min-height:100vh;-webkit-font-smoothing:antialiased;overflow-x:hidden}
+
+/* SETUP */
+#setup{display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:100vh;padding:32px 20px;text-align:center}
+.s-logo{font-size:56px;margin-bottom:12px}
+.s-title{font-size:30px;font-weight:700;color:#60a5fa;margin-bottom:8px}
+.s-sub{font-size:14px;color:#8a96b4;margin-bottom:32px;line-height:1.7}
+.s-card{background:#1a2440;border:1px solid #2a3860;border-radius:20px;padding:28px 24px;width:100%;max-width:420px;text-align:left}
+.s-card h2{font-size:16px;font-weight:700;color:#fff;margin-bottom:6px}
+.s-card p{font-size:13px;color:#8a96b4;margin-bottom:18px;line-height:1.6}
+.step{display:flex;gap:12px;margin-bottom:12px;align-items:flex-start}
+.snum{width:26px;height:26px;border-radius:50%;background:#3b82f6;color:#fff;font-size:12px;font-weight:700;display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+.stxt{font-size:13px;color:#8a96b4;line-height:1.6}
+.stxt a{color:#60a5fa;font-weight:600;text-decoration:none}
+.s-inp{width:100%;padding:15px;border-radius:12px;border:2px solid #3b82f6;background:#0a0f1e;color:#fff;font-size:15px;font-family:monospace;margin-top:22px;margin-bottom:14px;outline:none;display:block}
+.s-inp::placeholder{color:#4a5568}
+.s-inp:focus{border-color:#93c5fd}
+.s-btn{width:100%;padding:16px;border-radius:12px;background:#3b82f6;color:#fff;font-size:16px;font-weight:700;border:none;cursor:pointer}
+.s-btn:active{background:#2563eb}
+.s-err{color:#ef4444;font-size:13px;margin-top:8px;text-align:center;display:none}
+.s-note{font-size:11px;color:#4a5568;margin-top:14px;text-align:center;line-height:1.6}
+
+/* APP */
+#app{display:none;min-height:100vh;padding-bottom:84px}
+
+.hdr{position:sticky;top:0;z-index:100;background:rgba(10,15,30,.96);backdrop-filter:blur(20px);-webkit-backdrop-filter:blur(20px);border-bottom:1px solid #1a2440;padding:14px 18px;display:flex;align-items:center;justify-content:space-between}
+.logo{font-size:20px;font-weight:700;color:#60a5fa}
+.hdr-r{display:flex;align-items:center;gap:10px}
+.pill{display:flex;align-items:center;gap:6px;padding:5px 13px;border-radius:20px;font-size:11px;font-family:monospace;border:1px solid;transition:all .3s}
+.p-live{border-color:rgba(16,185,129,.4);background:rgba(16,185,129,.08);color:#10b981}
+.p-load{border-color:rgba(245,158,11,.4);background:rgba(245,158,11,.08);color:#f59e0b}
+.p-err{border-color:rgba(239,68,68,.4);background:rgba(239,68,68,.08);color:#ef4444}
+.dot{width:7px;height:7px;border-radius:50%;background:currentColor}
+.dot-p{animation:dp 1.4s infinite}
+@keyframes dp{0%,100%{opacity:1}50%{opacity:.2}}
+.rbtn{width:36px;height:36px;border-radius:10px;border:1px solid #2a3860;background:#1a2440;color:#8a96b4;font-size:20px;cursor:pointer;display:flex;align-items:center;justify-content:center;-webkit-tap-highlight-color:transparent}
+.rbtn:active{background:#2a3860}
+.rbtn:disabled{opacity:.4}
+
+.ticker-wrap{background:#0b1120;border-bottom:1px solid #1a2440;padding:7px 0;overflow:hidden;white-space:nowrap}
+.ticker{display:inline-block;font-size:12px;font-family:monospace;color:#4a5568;padding-left:100vw;animation:tin 50s linear infinite}
+.ticker.go{padding-left:0;animation:tgo 90s linear infinite}
+@keyframes tin{to{transform:translateX(-200%)}}
+@keyframes tgo{to{transform:translateX(-50%)}}
+
+.bnav{position:fixed;bottom:0;left:0;right:0;background:rgba(8,12,24,.97);backdrop-filter:blur(20px);border-top:1px solid #1a2440;padding:8px 8px 26px;display:none;justify-content:space-around}
+.nbtn{display:flex;flex-direction:column;align-items:center;gap:3px;background:none;border:none;color:#4a5568;cursor:pointer;padding:8px 20px;border-radius:12px;-webkit-tap-highlight-color:transparent;min-width:70px}
+.nbtn.on{color:#60a5fa;background:rgba(59,130,246,.12)}
+.nbtn:active{transform:scale(.9)}
+.nico{font-size:22px}
+.nlbl{font-size:9px;font-family:monospace;letter-spacing:.06em}
+
+.panel{display:none}
+.panel.active{display:block}
+
+/* NEWS */
+.filters{display:flex;gap:8px;padding:14px 16px;overflow-x:auto;scrollbar-width:none}
+.filters::-webkit-scrollbar{display:none}
+.chip{flex-shrink:0;padding:7px 16px;border-radius:20px;border:1px solid #2a3860;background:transparent;color:#8a96b4;font-size:12px;cursor:pointer;-webkit-tap-highlight-color:transparent}
+.chip.on{background:#1e3a5f;border-color:#3b82f6;color:#60a5fa;font-weight:500}
+
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;padding:0 16px 14px}
+.stat{background:#1a2440;border:1px solid #1e2d50;border-radius:12px;padding:12px 14px}
+.stat-l{font-size:10px;color:#4a5568;text-transform:uppercase;letter-spacing:.08em;margin-bottom:5px}
+.stat-v{font-size:22px;font-weight:700}
+.stat-s{font-size:10px;color:#4a5568;margin-top:4px}
+
+.auto-row{display:flex;justify-content:space-between;align-items:center;padding:0 16px 14px;font-size:12px;font-family:monospace;color:#4a5568}
+.tog-w{display:flex;align-items:center;gap:8px}
+.tog{width:42px;height:24px;border-radius:12px;background:#1a2440;border:1px solid #2a3860;position:relative;cursor:pointer;-webkit-tap-highlight-color:transparent;transition:all .2s}
+.tog.on{background:rgba(59,130,246,.25);border-color:#3b82f6}
+.tok{position:absolute;top:3px;left:3px;width:16px;height:16px;border-radius:50%;background:#4a5568;transition:all .2s}
+.tog.on .tok{left:22px;background:#60a5fa}
+
+.feed{padding:0 16px;display:flex;flex-direction:column;gap:12px}
+.flbl{font-size:11px;color:#4a5568;letter-spacing:.08em;text-transform:uppercase}
+
+.card{background:#1a2440;border:1px solid #1e2d50;border-radius:16px;padding:18px}
+.card.nw{border-left:3px solid #10b981}
+.ctop{display:flex;justify-content:space-between;align-items:flex-start;margin-bottom:11px;gap:8px}
+.cbadges{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.ctime{font-size:11px;font-family:monospace;color:#4a5568;white-space:nowrap;flex-shrink:0}
+.badge{font-size:10px;font-family:monospace;padding:3px 8px;border-radius:6px;border:1px solid;font-weight:500}
+.b-stocks{background:rgba(16,185,129,.1);color:#6ee7b7;border-color:rgba(16,185,129,.3)}
+.b-macro{background:rgba(245,158,11,.1);color:#fcd34d;border-color:rgba(245,158,11,.3)}
+.b-crypto{background:rgba(139,92,246,.1);color:#c4b5fd;border-color:rgba(139,92,246,.3)}
+.b-energy{background:rgba(20,184,166,.1);color:#5eead4;border-color:rgba(20,184,166,.3)}
+.b-earnings{background:rgba(236,72,153,.1);color:#f9a8d4;border-color:rgba(236,72,153,.3)}
+.b-bonds{background:rgba(239,68,68,.1);color:#fca5a5;border-color:rgba(239,68,68,.3)}
+.b-new{background:rgba(16,185,129,.15);color:#10b981;border-color:rgba(16,185,129,.5)}
+.b-key{background:rgba(59,130,246,.1);color:#60a5fa;border-color:rgba(59,130,246,.3)}
+.ctitle{font-size:15px;font-weight:600;line-height:1.4;margin-bottom:10px;color:#e8edf8}
+.cbody{font-size:13px;color:#8a96b4;line-height:1.65;margin-bottom:12px}
+.cfoot{display:flex;justify-content:space-between;align-items:center}
+.csrc{font-size:11px;font-family:monospace;color:#4a5568}
+.csent{font-size:11px;font-family:monospace;padding:3px 9px;border-radius:6px;border:1px solid}
+.s-bull{background:rgba(16,185,129,.1);color:#10b981;border-color:rgba(16,185,129,.3)}
+.s-bear{background:rgba(239,68,68,.1);color:#ef4444;border-color:rgba(239,68,68,.3)}
+.s-neut{background:rgba(100,116,139,.1);color:#64748b;border-color:rgba(100,116,139,.3)}
+
+/* SETTINGS */
+#settings-panel{padding:16px 16px 24px}
+.ptitle{font-size:18px;font-weight:700;margin-bottom:16px}
+.key-box{background:#0f1628;border:2px solid #3b82f6;border-radius:16px;padding:20px;margin-bottom:16px}
+.key-box h3{font-size:15px;font-weight:700;margin-bottom:6px}
+.key-box p{font-size:13px;color:#8a96b4;margin-bottom:14px;line-height:1.5}
+.key-box p a{color:#60a5fa;text-decoration:none}
+.key-inp{width:100%;padding:12px;border-radius:10px;border:1px solid #2a3860;background:#0a0f1e;color:#fff;font-size:13px;font-family:monospace;margin-bottom:10px;display:block;outline:none}
+.key-inp:focus{border-color:#3b82f6}
+.key-inp::placeholder{color:#4a5568}
+.key-btn{width:100%;padding:13px;border-radius:10px;background:#3b82f6;color:#fff;font-size:15px;font-weight:700;border:none;cursor:pointer}
+.kst{font-size:12px;font-family:monospace;margin-top:8px;text-align:center;min-height:16px}
+.srow{display:flex;justify-content:space-between;align-items:center;background:#1a2440;border:1px solid #1e2d50;border-radius:12px;padding:14px 16px;margin-bottom:10px}
+.slbl{font-size:14px;color:#e8edf8}
+.ssub{font-size:12px;color:#4a5568;margin-top:3px}
+select{background:#0f1628;border:1px solid #2a3860;border-radius:8px;color:#e8edf8;font-size:12px;padding:7px 10px;font-family:monospace}
+
+.empty{text-align:center;padding:48px 20px;color:#4a5568;font-size:14px;line-height:2}
+.skel{background:linear-gradient(90deg,#1a2440 25%,#212e4a 50%,#1a2440 75%);background-size:200% 100%;animation:sk 1.5s infinite;border-radius:6px}
+@keyframes sk{0%{background-position:200% 0}100%{background-position:-200% 0}}
+</style>
+</head>
+<body>
+
+<!-- SETUP -->
+<div id="setup">
+  <div class="s-logo">📈</div>
+  <div class="s-title">MarketPulse</div>
+  <div class="s-sub">AI-powered market news from across the web,<br>delivered straight to your iPhone.</div>
+  <div class="s-card">
+    <h2>Enter your Anthropic API key</h2>
+    <p>Get your key from the Anthropic console. A small credit balance lasts months.</p>
+    <div class="step"><div class="snum">1</div><div class="stxt">Go to <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a></div></div>
+    <div class="step"><div class="snum">2</div><div class="stxt">Click <strong style="color:#e8edf8">API Keys</strong> → <strong style="color:#e8edf8">Create Key</strong></div></div>
+    <div class="step"><div class="snum">3</div><div class="stxt">Paste your key below and tap Launch</div></div>
+    <input class="s-inp" type="password" id="setup-key" placeholder="sk-ant-..." autocomplete="off" autocorrect="off" spellcheck="false"/>
+    <button class="s-btn" onclick="saveAndLaunch()">Launch MarketPulse →</button>
+    <div class="s-err" id="setup-err">Key must start with sk-ant-</div>
+    <div class="s-note">Saved only on this device · sent only to Anthropic</div>
+  </div>
+</div>
+
+<!-- APP -->
+<div id="app">
+  <header class="hdr">
+    <div class="logo">📈 MarketPulse</div>
+    <div class="hdr-r">
+      <div class="pill p-load" id="spill"><div class="dot dot-p" id="sdot"></div><span id="slbl">LOADING</span></div>
+      <button class="rbtn" id="rbtn" onclick="fetchNews()">↻</button>
+    </div>
+  </header>
+
+  <div class="ticker-wrap"><div class="ticker" id="ticker">Loading market news...</div></div>
+
+  <!-- NEWS PANEL -->
+  <div id="news-panel" class="panel active">
+    <div class="filters">
+      <button class="chip on" onclick="setFilter('all',this)">All</button>
+      <button class="chip" onclick="setFilter('stocks',this)">Stocks</button>
+      <button class="chip" onclick="setFilter('macro',this)">Macro</button>
+      <button class="chip" onclick="setFilter('crypto',this)">Crypto</button>
+      <button class="chip" onclick="setFilter('energy',this)">Energy</button>
+      <button class="chip" onclick="setFilter('earnings',this)">Earnings</button>
+      <button class="chip" onclick="setFilter('bonds',this)">Bonds</button>
+    </div>
+
+    <div class="stats">
+      <div class="stat"><div class="stat-l">Stories</div><div class="stat-v" id="m-count">—</div><div class="stat-s">loaded</div></div>
+      <div class="stat"><div class="stat-l">New</div><div class="stat-v" id="m-new" style="color:#10b981">—</div><div class="stat-s">this refresh</div></div>
+      <div class="stat"><div class="stat-l">Updated</div><div class="stat-v" id="m-time" style="font-size:13px;padding-top:6px">—</div><div class="stat-s">last fetch</div></div>
+    </div>
+
+    <div class="auto-row">
+      <span id="cd-text">—</span>
+      <div class="tog-w">
+        <span style="font-size:11px;font-family:monospace">AUTO</span>
+        <div class="tog on" id="atog" onclick="toggleAuto()"><div class="tok"></div></div>
+      </div>
+    </div>
+
+    <div class="feed" id="feed">
+      <div class="flbl">Latest</div>
+      <div class="card"><div style="display:flex;gap:8px;margin-bottom:12px"><div class="skel" style="width:70px;height:20px"></div><div class="skel" style="width:45px;height:20px"></div></div><div class="skel" style="width:88%;height:20px;margin-bottom:10px"></div><div class="skel" style="width:100%;height:14px;margin-bottom:6px"></div><div class="skel" style="width:75%;height:14px;margin-bottom:6px"></div><div class="skel" style="width:55%;height:14px"></div></div>
+      <div class="card"><div style="display:flex;gap:8px;margin-bottom:12px"><div class="skel" style="width:60px;height:20px"></div></div><div class="skel" style="width:78%;height:20px;margin-bottom:10px"></div><div class="skel" style="width:100%;height:14px;margin-bottom:6px"></div><div class="skel" style="width:65%;height:14px"></div></div>
+      <div class="card"><div style="display:flex;gap:8px;margin-bottom:12px"><div class="skel" style="width:75px;height:20px"></div></div><div class="skel" style="width:92%;height:20px;margin-bottom:10px"></div><div class="skel" style="width:100%;height:14px;margin-bottom:6px"></div><div class="skel" style="width:80%;height:14px;margin-bottom:6px"></div><div class="skel" style="width:40%;height:14px"></div></div>
+    </div>
+  </div>
+
+  <!-- SETTINGS PANEL -->
+  <div id="settings-panel" class="panel">
+    <div class="ptitle">Settings</div>
+    <div class="key-box">
+      <h3>🔑 Anthropic API Key</h3>
+      <p>Get your key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys</p>
+      <input type="password" class="key-inp" id="skey" placeholder="sk-ant-..." autocomplete="off" autocorrect="off" spellcheck="false"/>
+      <button class="key-btn" onclick="updateKey()">Save Key &amp; Refresh</button>
+      <div class="kst" id="kst"></div>
+    </div>
+    <div class="srow">
+      <div><div class="slbl">Auto-refresh interval</div><div class="ssub">How often to fetch news</div></div>
+      <select id="int-sel" onchange="updateInterval()">
+        <option value="300">5 min</option>
+        <option value="600" selected>10 min</option>
+        <option value="900">15 min</option>
+        <option value="1800">30 min</option>
+      </select>
+    </div>
+    <div class="srow">
+      <div><div class="slbl">Stories per refresh</div><div class="ssub">More stories = more tokens used</div></div>
+      <select id="cnt-sel">
+        <option value="3">3 stories</option>
+        <option value="5" selected>5 stories</option>
+      </select>
+    </div>
+    <div style="text-align:center;color:#4a5568;font-size:12px;font-family:monospace;padding:20px 0">
+      MarketPulse · AI News by Claude · Built for iPhone
+    </div>
+  </div>
+  <!-- ALERTS PANEL -->
+  <div id="alerts-panel" class="panel">
+    <div style="padding:16px 16px 24px">
+      <div style="font-size:18px;font-weight:700;margin-bottom:16px">Alerts</div>
+
+      <!-- Enable card -->
+      <div id="notif-enable-card" style="background:#1a2440;border:1px solid rgba(59,130,246,.3);border-radius:16px;padding:24px;text-align:center;margin-bottom:16px">
+        <div style="font-size:42px;margin-bottom:12px">🔔</div>
+        <div style="font-size:17px;font-weight:700;margin-bottom:8px">Enable Push Notifications</div>
+        <div style="font-size:13px;color:#8a96b4;line-height:1.6;margin-bottom:6px">Get notified when new market stories arrive — even when the app is closed.</div>
+        <div style="font-size:12px;color:#4a5568;margin-bottom:18px;line-height:1.6">⚠️ Requires iPhone iOS 16.4+ and the app must be installed to your Home Screen via Safari.</div>
+        <button onclick="requestNotifPermission()" style="width:100%;padding:14px;border-radius:12px;background:#3b82f6;color:#fff;font-size:15px;font-weight:700;border:none;cursor:pointer">Enable Notifications</button>
+        <div id="notif-status" style="font-size:12px;font-family:monospace;margin-top:10px;min-height:16px;color:#8a96b4"></div>
+      </div>
+
+      <!-- How it works -->
+      <div style="background:#1a2440;border:1px solid #1e2d50;border-radius:14px;padding:16px;margin-bottom:16px">
+        <div style="font-size:13px;font-weight:600;color:#e8edf8;margin-bottom:10px">How notifications work</div>
+        <div style="font-size:12px;color:#8a96b4;line-height:1.8">
+          📱 Install to Home Screen via Safari first<br>
+          🔔 Tap Enable above and allow when prompted<br>
+          📰 You'll be notified when new stories arrive<br>
+          ⏰ Notifications fire on each auto-refresh
+        </div>
+      </div>
+
+      <!-- Alert log -->
+      <div style="font-size:11px;color:#4a5568;text-transform:uppercase;letter-spacing:.08em;font-family:monospace;margin-bottom:10px">Recent Alerts</div>
+      <div id="alert-log"><div class="empty" style="padding:24px 0">No alerts yet — they appear here each time new stories arrive.</div></div>
+    </div>
+  </div>
+
+</div><!-- end #app -->
+
+<nav class="bnav" id="bnav">
+  <button class="nbtn on" id="nb-news" onclick="showPanel('news')"><span class="nico">📰</span><span class="nlbl">NEWS</span></button>
+  <button class="nbtn" id="nb-alerts" onclick="showPanel('alerts')"><span class="nico">🔔</span><span class="nlbl">ALERTS</span></button>
+  <button class="nbtn" id="nb-settings" onclick="showPanel('settings')"><span class="nico">⚙️</span><span class="nlbl">SETTINGS</span></button>
+</nav>
+
+<script>
+const API = 'https://api.anthropic.com/v1/messages';
+let apiKey = localStorage.getItem('mp_key') || '';
+let articles = [];
+let activeFilter = 'all';
+let autoOn = true;
+let intSecs = 600;
+let countdown = 600;
+let cdTimer = null;
+let loading = false;
+
+window.addEventListener('load', () => { if (apiKey) launchApp(); });
+
+function saveAndLaunch() {
+  const v = document.getElementById('setup-key').value.trim();
+  if (!v.startsWith('sk-ant-')) { document.getElementById('setup-err').style.display='block'; return; }
+  apiKey = v; localStorage.setItem('mp_key', v);
+  launchApp();
+}
+
+function launchApp() {
+  document.getElementById('setup').style.display = 'none';
+  document.getElementById('app').style.display = 'block';
+  document.getElementById('bnav').style.display = 'flex';
+  const kst = document.getElementById('kst');
+  if (kst) { kst.textContent='✓ Active: '+apiKey.slice(0,14)+'••••'+apiKey.slice(-4); kst.style.color='#10b981'; }
+  fetchNews();
+}
+
+function updateKey() {
+  const v = document.getElementById('skey').value.trim();
+  const st = document.getElementById('kst');
+  if (!v.startsWith('sk-ant-')) { st.textContent='⚠ Must start with sk-ant-'; st.style.color='#ef4444'; return; }
+  apiKey = v; localStorage.setItem('mp_key', v);
+  document.getElementById('skey').value = '';
+  st.textContent = '✓ Key saved!'; st.style.color = '#10b981';
+  fetchNews();
+}
+
+function showPanel(name) {
+  ['news','alerts','settings'].forEach(p => {
+    document.getElementById(p+'-panel').classList.toggle('active', p===name);
+    document.getElementById('nb-'+p)?.classList.toggle('on', p===name);
+  });
+}
+
+function setFilter(cat, btn) {
+  activeFilter = cat;
+  document.querySelectorAll('.chip').forEach(b => b.classList.remove('on'));
+  btn.classList.add('on');
+  renderFeed();
+}
+
+function toggleAuto() {
+  autoOn = !autoOn;
+  document.getElementById('atog').classList.toggle('on', autoOn);
+  if (autoOn) startCountdown();
+  else { clearInterval(cdTimer); document.getElementById('cd-text').textContent = 'Auto-refresh off'; }
+}
+
+function updateInterval() {
+  intSecs = parseInt(document.getElementById('int-sel').value);
+  if (autoOn) startCountdown();
+}
+
+function startCountdown() {
+  clearInterval(cdTimer);
+  countdown = intSecs;
+  cdTimer = setInterval(() => {
+    if (!autoOn) return;
+    countdown--;
+    const m = Math.floor(countdown/60), s = String(countdown%60).padStart(2,'0');
+    document.getElementById('cd-text').textContent = `Refresh in ${m}:${s}`;
+    if (countdown <= 0) fetchNews();
+  }, 1000);
+}
+
+function setStatus(state, label) {
+  document.getElementById('spill').className = 'pill '+(state==='live'?'p-live':state==='error'?'p-err':'p-load');
+  document.getElementById('sdot').className = 'dot'+(state==='live'?' dot-p':'');
+  document.getElementById('slbl').textContent = label;
+}
+
+async function fetchNews() {
+  if (loading) return;
+  loading = true;
+  document.getElementById('rbtn').disabled = true;
+  setStatus('loading', 'LOADING');
+
+  const count = parseInt(document.getElementById('cnt-sel')?.value || '5');
+  const prevIds = new Set(articles.map(a => a.id));
+
+  // Short, efficient prompt to minimize tokens
+  const prompt = `Search the web and find ${count} important market news stories from today. Return ONLY a JSON array, no other text. Each item needs: title, summary (3 sentences, include key numbers), category (stocks/macro/crypto/energy/earnings/bonds), sentiment (bullish/bearish/neutral), source, time (e.g. "1h ago"), keyFact (e.g. "+2.3%").`;
+
+  try {
+    const res = await fetch(API, {
+      method: 'POST',
+      headers: {
+        'Content-Type': 'application/json',
+        'x-api-key': apiKey,
+        'anthropic-version': '2023-06-01',
+        'anthropic-dangerous-direct-browser-access': 'true'
+      },
+      body: JSON.stringify({
+        model: 'claude-sonnet-4-6',
+        max_tokens: 1500,
+        tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+        messages: [{ role: 'user', content: prompt }]
+      })
+    });
+
+    if (!res.ok) {
+      const e = await res.json().catch(()=>({}));
+      throw new Error(e?.error?.message || 'API error ' + res.status);
+    }
+
+    const data = await res.json();
+    let blocks = data.content || [];
+
+    // If Claude used web search, do the follow-up turn
+    if (data.stop_reason === 'tool_use') {
+      const uses = blocks.filter(b => b.type === 'tool_use');
+      const results = uses.map(b => ({ type: 'tool_result', tool_use_id: b.id, content: '{}' }));
+      const res2 = await fetch(API, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'x-api-key': apiKey,
+          'anthropic-version': '2023-06-01',
+          'anthropic-dangerous-direct-browser-access': 'true'
+        },
+        body: JSON.stringify({
+          model: 'claude-sonnet-4-6',
+          max_tokens: 1500,
+          tools: [{ type: 'web_search_20250305', name: 'web_search' }],
+          messages: [
+            { role: 'user', content: prompt },
+            { role: 'assistant', content: blocks },
+            { role: 'user', content: results }
+          ]
+        })
+      });
+      const d2 = await res2.json();
+      blocks = d2.content || blocks;
+    }
+
+    const raw = blocks.filter(b => b.type === 'text').map(b => b.text).join('');
+    let parsed = [];
+    try {
+      const m = raw.replace(/```json|```/g, '').match(/\[[\s\S]*\]/);
+      if (m) parsed = JSON.parse(m[0]);
+    } catch(e) { console.error('parse', e); }
+
+    if (parsed.length) {
+      parsed = parsed.map(a => ({ ...a, id: a.title?.slice(0,50)||''+Math.random(), isNew: !prevIds.has(a.title?.slice(0,50)) }));
+      const nc = parsed.filter(a => a.isNew).length;
+      articles = parsed;
+      renderFeed();
+      updateTicker();
+      setStatus('live', 'LIVE');
+      document.getElementById('m-count').textContent = articles.length;
+      document.getElementById('m-new').textContent = nc;
+      document.getElementById('m-time').textContent = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+      if (nc > 0) {
+        const newStories = parsed.filter(a => a.isNew);
+        addToAlertLog(nc, newStories);
+        if (document.hidden) sendNotification(nc, newStories[0]?.title);
+      }
+    } else {
+      setStatus('error', 'NO DATA');
+      if (!articles.length) document.getElementById('feed').innerHTML = '<div class="empty">Could not parse news.<br>Tap ↻ to retry.</div>';
+    }
+
+  } catch(e) {
+    console.error(e);
+    setStatus('error', 'ERROR');
+    if (!articles.length) document.getElementById('feed').innerHTML = `<div class="empty">⚠️ ${e.message}<br><br>Tap ↻ to retry.</div>`;
+  }
+
+  loading = false;
+  document.getElementById('rbtn').disabled = false;
+  if (autoOn) startCountdown();
+}
+
+const CAT = {stocks:'b-stocks',macro:'b-macro',crypto:'b-crypto',energy:'b-energy',earnings:'b-earnings',bonds:'b-bonds'};
+
+function renderFeed() {
+  const list = activeFilter === 'all' ? articles : articles.filter(a => a.category === activeFilter);
+  if (!list.length) { document.getElementById('feed').innerHTML = '<div class="empty">No stories for this category yet.</div>'; return; }
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit',minute:'2-digit'});
+  document.getElementById('feed').innerHTML =
+    `<div class="flbl">Latest · ${time}</div>` +
+    list.map(a => `
+      <div class="card${a.isNew?' nw':''}">
+        <div class="ctop">
+          <div class="cbadges">
+            <span class="badge ${CAT[a.category]||'b-stocks'}">${a.category}</span>
+            ${a.isNew ? '<span class="badge b-new">NEW</span>' : ''}
+            ${a.keyFact ? `<span class="badge b-key">${a.keyFact}</span>` : ''}
+          </div>
+          <span class="ctime">${a.time||''}</span>
+        </div>
+        <div class="ctitle">${a.title}</div>
+        ${a.summary ? `<div class="cbody">${a.summary}</div>` : ''}
+        <div class="cfoot">
+          <span class="csrc">via ${a.source||'News'}</span>
+          <span class="csent ${a.sentiment==='bullish'?'s-bull':a.sentiment==='bearish'?'s-bear':'s-neut'}">${a.sentiment}</span>
+        </div>
+      </div>`).join('');
+}
+
+function updateTicker() {
+  if (!articles.length) return;
+  const items = [...articles, ...articles].map(a =>
+    `<span style="margin-right:44px;color:${a.sentiment==='bullish'?'#10b981':a.sentiment==='bearish'?'#ef4444':'#64748b'}">${a.source} · ${a.title.slice(0,60)}${a.title.length>60?'…':''}</span>`
+  ).join('');
+  const el = document.getElementById('ticker');
+  el.innerHTML = items;
+  el.className = 'ticker go';
+}
+
+// ── NOTIFICATIONS ─────────────────────────────────────────
+let alertLog = [];
+
+async function requestNotifPermission() {
+  const status = document.getElementById('notif-status');
+  const isStandalone = window.navigator.standalone === true;
+  const isIOS = /iphone|ipad|ipod/i.test(navigator.userAgent);
+
+  if (isIOS && !isStandalone) {
+    status.textContent = '⚠ Add to Home Screen in Safari first, then enable.';
+    status.style.color = '#f59e0b';
+    return;
+  }
+
+  if (!('Notification' in window)) {
+    status.textContent = '⚠ Notifications not supported on this device.';
+    status.style.color = '#ef4444';
+    return;
+  }
+
+  const perm = await Notification.requestPermission();
+  if (perm === 'granted') {
+    document.getElementById('notif-enable-card').style.background = 'rgba(16,185,129,.08)';
+    document.getElementById('notif-enable-card').style.borderColor = 'rgba(16,185,129,.3)';
+    status.textContent = '✓ Notifications enabled!';
+    status.style.color = '#10b981';
+    new Notification('MarketPulse', { body: 'Notifications are now active. You'll be alerted when new market news arrives.', icon: 'icons/icon-192.png' });
+  } else if (perm === 'denied') {
+    status.textContent = '⚠ Blocked. Go to Settings → Safari → Notifications to allow.';
+    status.style.color = '#ef4444';
+  } else {
+    status.textContent = 'Permission not granted. Try again.';
+    status.style.color = '#f59e0b';
+  }
+}
+
+function sendNotification(count, topStory) {
+  if (Notification.permission !== 'granted') return;
+  try {
+    new Notification(`MarketPulse · ${count} new stor${count===1?'y':'ies'}`, {
+      body: topStory || 'New market news is available.',
+      icon: 'icons/icon-192.png',
+      badge: 'icons/icon-192.png',
+      tag: 'marketpulse',
+      renotify: true
+    });
+  } catch(e) { console.warn('Notification failed:', e); }
+}
+
+function addToAlertLog(count, stories) {
+  const time = new Date().toLocaleTimeString([], {hour:'2-digit', minute:'2-digit'});
+  alertLog.unshift({ count, headline: stories[0]?.title || '', time });
+  if (alertLog.length > 20) alertLog.pop();
+  const el = document.getElementById('alert-log');
+  if (!el) return;
+  el.innerHTML = alertLog.map(a => `
+    <div style="background:#1a2440;border:1px solid #1e2d50;border-radius:12px;padding:14px;margin-bottom:10px;display:flex;gap:12px">
+      <div style="width:8px;height:8px;border-radius:50%;background:#10b981;margin-top:4px;flex-shrink:0"></div>
+      <div>
+        <div style="font-size:13px;color:#8a96b4;line-height:1.5">${a.count} new stor${a.count===1?'y':'ies'} — ${a.headline.slice(0,70)}${a.headline.length>70?'…':''}</div>
+        <div style="font-size:11px;font-family:monospace;color:#4a5568;margin-top:4px">${a.time}</div>
+      </div>
+    </div>`).join('');
+}
+
+// Check notification permission on load and update UI
+window.addEventListener('load', () => {
+  if (typeof Notification !== 'undefined' && Notification.permission === 'granted') {
+    const st = document.getElementById('notif-status');
+    if (st) { st.textContent = '✓ Notifications already enabled'; st.style.color = '#10b981'; }
+  }
+});
+
+if ('serviceWorker' in navigator) navigator.serviceWorker.register('sw.js').catch(()=>{});
+</script>
+</body>
+</html>
